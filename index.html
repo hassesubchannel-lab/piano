@@ -116,7 +116,7 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
       <div class="row"><span>小節の線</span><select id="bars"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
       <div class="row"><span>2Dの画質</span><select id="gfx"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
       <div class="row"><span>3Dの画質</span><select id="gfx3"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
-      <div class="row"><span>3Dの向き</span><select id="dir3"><option value="back">奥から手前</option><option value="top">奥から（鍵盤が左・立体）</option><option value="side">右から左（鍵盤が左）</option></select></div>
+      <div class="row" hidden><span>3Dの向き</span><select id="dir3"><option value="back">奥から手前</option><option value="top">奥から（鍵盤が左・立体）</option><option value="side">右から左（鍵盤が左）</option></select></div>
       <div class="row"><span>3Dの手</span><select id="hand3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
       <div class="row"><span>3Dの足とペダル</span><select id="foot3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
       <div class="row"><span>手の色</span><select id="hcol"><option value="pg">右：紫　左：緑</option><option value="ry">右：赤　左：黄</option><option value="rb">右：赤　左：青</option></select></div>
@@ -793,7 +793,7 @@ function sample(){
 /* ---------- audio ---------- */
 let AC=null,master=null,WET=null;const voices=[];let pedIdx=0,schedIdx=0,ac0=0,song0=0;
 function ensureAudio(){
-  if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});setInterval(()=>{try{schedule()}catch(e){}},50);
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-9;comp.ratio.value=4;comp.knee.value=6;comp.attack.value=.005;comp.release.value=.2;
   master=AC.createGain();master.gain.value=+$('vol').value/100*1.1;master.connect(comp);comp.connect(AC.destination);
   try{const rv=AC.createConvolver(),len=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,len,AC.sampleRate);
@@ -826,6 +826,7 @@ function nearestSample(m){let best=PIANO.list[0];for(const s of PIANO.list)if(Ma
 function oneShot(buf,when,gain,rate){if(!buf)return;const src=AC.createBufferSource();src.buffer=buf;if(rate)src.playbackRate.value=rate;const g=AC.createGain();g.gain.value=gain;src.connect(g).connect(master);src.start(when);voices.push({g,os:[src],end:when+buf.duration})}
 function pedalNoise(){} // mechanical pedal/key noises were audible as clunks when many notes were released together; left silent
 function voice(midi,when,dur,vel){
+  if(AC)when=Math.max(when,AC.currentTime+.008);
   if((S.tone==='real'||S.tone==='soft')&&PIANO){
     const smp=nearestSample(midi);const L=smp.layers;let ly=L[0];for(const l of L)if(Math.abs(l.vel-vel)<Math.abs(ly.vel-vel))ly=l;
     const rate=Math.pow(2,(midi-smp.midi)/12);
@@ -990,7 +991,7 @@ function stopAudio(){
 }
 function songNow(){if(!S.playing)return S.t;if(AC.state!=='running'){ac0=AC.currentTime+.05;song0=S.t;return S.t}return song0+Math.max(0,AC.currentTime-ac0)*S.speed}
 function schedule(){
-  if(!S.playing)return;const now=songNow(),ahead=now+(document.hidden?3:.2)*S.speed;
+  if(!S.playing)return;const now=songNow(),ahead=now+(document.hidden?3:.6)*S.speed;
   while(schedIdx<S.notes.length&&S.notes[schedIdx].start<ahead){
     const n=S.notes[schedIdx++];if(n.start<now-.03)continue;
     if((n.hand==='R'&&S.muteR)||(n.hand==='L'&&S.muteL))continue;
@@ -2324,17 +2325,23 @@ function nebula(){if(NEB)return NEB;const w=640,h=420,o=document.createElement('
   // a faint band of the milky way
   for(let i=0;i<260;i++){const t=rnd(),x=t*w,y=h*(.25+.5*t)+(rnd()-.5)*90,r=6+rnd()*26;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(200,190,255,${(.03+rnd()*.05).toFixed(3)})`);gr.addColorStop(1,'rgba(200,190,255,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
   return NEB=o}
+let BGH=null;
+function hslHex(h,S2,L){const f=n=>{const k=(n+h/30)%12,a=S2*Math.min(L,1-L);return Math.round(255*(L-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+function keyHue(){let f=0;const X=S.expr;if(X&&X.keys)for(const k of X.keys)if(k.t<=S.t+1e-3)f=k.f;return ((f*30+260)%360+360)%360}
 function drawMystic(c,ts,W,H,dt){const t=ts/1000;
+  {const tg=keyHue();if(BGH==null)BGH=tg;let d=((tg-BGH+540)%360)-180;BGH=(BGH+d*Math.min(1,.012*dt)+360)%360}
+  const hq=Math.round(BGH/6)*6,HC=(s,l)=>`hsl(${hq},${s}%,${l}%)`;
   if(!STARS){STARS=[];for(let i=0;i<260;i++){const L=i<160?0:i<230?1:2;STARS.push({x:Math.random(),y:Math.random(),s:[.6,1.1,1.8][L]*(Math.random()*.6+.7),p:Math.random()*6.28,L,hue:Math.random()<.2?'#bcd0ff':Math.random()<.1?'#ffd9b0':'#ffffff'})}}
-  const bg=c.createRadialGradient(W*.5,H*1.1,0,W*.5,H*1.1,Math.max(W,H)*1.2);bg.addColorStop(0,'#1a1036');bg.addColorStop(.45,'#0b0a1e');bg.addColorStop(1,'#02030a');c.fillStyle=bg;c.fillRect(0,0,W,H);
+  const bg=c.createRadialGradient(W*.5,H*1.1,0,W*.5,H*1.1,Math.max(W,H)*1.2);bg.addColorStop(0,HC(55,15));bg.addColorStop(.45,HC(45,7));bg.addColorStop(1,'#02030a');c.fillStyle=bg;c.fillRect(0,0,W,H);
   c.save();c.globalCompositeOperation='lighter';
   const n=nebula(),sc=Math.max(W/n.width,H/n.height)*1.35,ox=(Math.sin(t*.021)*.12)*W-W*.17,oy=(Math.cos(t*.017)*.1)*H-H*.17;
   c.globalAlpha=.9;c.drawImage(n,ox,oy,n.width*sc,n.height*sc);c.globalAlpha=1;
+  c.globalCompositeOperation='color';c.globalAlpha=.75;c.fillStyle=HC(70,35);c.fillRect(0,0,W,H);c.globalAlpha=1;c.globalCompositeOperation='lighter';
   for(const st of STARS){const sp=[.002,.005,.01][st.L],x=((st.x+t*sp)%1)*W,y=st.y*H;const a=(.25+.55*(.5+.5*Math.sin(t*(1+st.L*.6)+st.p)))*(st.L===2?1:.8);
     if(st.L===2){const z=st.s*5;c.globalAlpha=a*.6;c.drawImage(sprite(st.hue),x-z/2,y-z/2,z,z);c.globalAlpha=1}
     c.fillStyle=rgba(st.hue,a);c.fillRect(x,y,st.s,st.s)}
   if(!DUST){DUST=[];for(let i=0;i<50;i++)DUST.push({x:Math.random(),y:Math.random(),v:.004+Math.random()*.01,p:Math.random()*6.28,r:1+Math.random()*2})}
-  for(const d of DUST){d.y-=d.v*dt*.016;if(d.y<-.02){d.y=1.02;d.x=Math.random()}const x=(d.x+Math.sin(t*.4+d.p)*.01)*W,y=d.y*H,z=d.r*4;c.globalAlpha=.22+.18*Math.sin(t+d.p);c.drawImage(sprite('#b9a6ff'),x-z/2,y-z/2,z,z)}
+  for(const d of DUST){d.y-=d.v*dt*.016;if(d.y<-.02){d.y=1.02;d.x=Math.random()}const x=(d.x+Math.sin(t*.4+d.p)*.01)*W,y=d.y*H,z=d.r*4;c.globalAlpha=.22+.18*Math.sin(t+d.p);c.drawImage(sprite(hslHex(hq,.8,.78)),x-z/2,y-z/2,z,z)}
   c.globalAlpha=1;
   if(!SHOOT&&Math.random()<.0025*dt)SHOOT={x:Math.random()*W*.7+W*.2,y:Math.random()*H*.3,life:1};
   if(SHOOT){const q=SHOOT;q.life-=.02*dt;q.x-=7*dt;q.y+=3*dt;const g=c.createLinearGradient(q.x,q.y,q.x+90,q.y-38);g.addColorStop(0,`rgba(255,255,255,${(q.life*.9).toFixed(3)})`);g.addColorStop(1,'rgba(255,255,255,0)');
@@ -2366,6 +2373,17 @@ function drawUltraLights(c,active,hitY,dt,ts){
   c.save();c.globalCompositeOperation='lighter';
   for(let i=ULR.length-1;i>=0;i--){const q=ULR[i];q.r+=dt*3.2;q.life-=dt*.035;if(q.life<=0){ULR.splice(i,1);continue}
     c.strokeStyle=rgba(q.c,q.life*.8);c.lineWidth=2.5*q.life+.5;c.beginPath();c.ellipse(q.x,q.y,q.r*1.6,q.r*.45,0,0,6.283);c.stroke()}
+  c.restore()}
+// ultra: fine dust that floats up from a struck key and lingers as long as the note rings
+const MOTES=[];
+function motes(x,y,col,kw,ring,n){ring=Math.max(.6,Math.min(8,ring||1));n=n||Math.round(18+ring*14);
+  for(let i=0;i<n;i++){if(MOTES.length>3500)MOTES.shift();const life=(2+ring*1.2)*(.5+Math.random()*.8);
+    MOTES.push({x:x+(Math.random()-.5)*kw*1.4,y:y-2-Math.random()*10,vx:(Math.random()-.5)*.5,vy:-(.3+Math.random()*.9)*(.7+ring*.08),age:0,life,s:.7+Math.pow(Math.random(),2.5)*2,ph:Math.random()*6.28,c:Math.random()<.25?'#fff6e0':Math.random()<.5?col.glow:col.edge})}}
+function drawMotes(c,dt){if(!MOTES.length)return;c.save();c.globalCompositeOperation='lighter';const f=dt/60;
+  for(let i=MOTES.length-1;i>=0;i--){const m=MOTES[i];m.age+=f;if(m.age>=m.life){MOTES.splice(i,1);continue}
+    m.ph+=f*1.5;m.x+=(m.vx+Math.sin(m.ph)*.25)*dt;m.y+=m.vy*dt;m.vy*=Math.pow(.998,dt);m.vx*=Math.pow(.99,dt);
+    const k=m.age/m.life,a=(k<.08?k/.08:1-Math.pow((k-.08)/.92,1.6))*(.55+.45*Math.sin(m.ph*3));
+    c.fillStyle=rgba(m.c,Math.max(0,a)*.9);c.fillRect(m.x,m.y,m.s,m.s)}
   c.restore()}
 let lastSeekUpd=0,lastDraw=0,lastTs=0;
 function emit(x,y,col,n,spd,size,life){for(let i=0;i<n;i++){if(sparks.length>2600)sparks.shift();const a=-Math.PI/2+(Math.random()-.5)*1.3,v=spd*(.4+Math.random());
@@ -2467,7 +2485,7 @@ function frame(ts){
         const sh=c.createLinearGradient(0,yt,0,yt+Math.min(h,60));sh.addColorStop(0,'rgba(0,0,0,.28)');sh.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sh;rr(c,x,yt,w,Math.min(h,60),r);c.fill();
         c.lineWidth=1;c.strokeStyle=rgba(col.edge,.55);rr(c,x+.5,yt+.5,w-1,h-1,r);c.stroke();
         if(UL&&!on&&yb2<hitY){const z=w*2.2;c.globalCompositeOperation='lighter';c.globalAlpha=.4*fa;c.drawImage(sprite(col.glow),x+w/2-z/2,yb2-z*.5,z,z);c.globalAlpha=1;c.globalCompositeOperation='source-over'}
-        if(on&&!n._lit){n._lit=true;if(S.playing){burst(k.x+k.w/2,hitY,col,k.w);if(UL){ulRing(k.x+k.w/2,hitY,col,k.w);burst(k.x+k.w/2,hitY,col,k.w)}}}
+        if(on&&!n._lit){n._lit=true;if(S.playing){if(!UL)burst(k.x+k.w/2,hitY,col,k.w);if(UL){ulRing(k.x+k.w/2,hitY,col,k.w);motes(k.x+k.w/2,hitY,col,k.w,((S.pedOff?n.end:(n.sus||n.end))-n.start)/S.speed)}}}
       }
       if(n.hard){c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.strokeStyle='#ff4040';c.lineWidth=2;c.setLineDash([4,3]);c.strokeRect(x-1.5,yt-1.5,w+3,h+3);c.restore()}
       if(n.hits){// stroke marks: a bright tick where each repeat is struck, and a wavy edge so it reads as tremolo
@@ -2490,7 +2508,7 @@ function frame(ts){
   // ----- soft light where keys are playing (high)
   if(Q==='high'){
     c.globalCompositeOperation='lighter';
-    if(UL)drawUltraLights(c,active,hitY,dt,ts);
+    if(UL){drawUltraLights(c,active,hitY,dt,ts);for(const m in active){const k=K.x[m];if(Math.random()<.35*dt)motes(k.x+k.w/2,hitY,COL[active[m]],k.w,1.5,2)}drawMotes(c,dt)}
     for(const m in active){const k=K.x[m];const col=COL[active[m]];const s2=k.w*2.6;c.globalAlpha=.55;c.drawImage(sprite(col.glow),k.x+k.w/2-s2/2,hitY-s2*.55,s2,s2*.9);
       if(S.playing&&Math.random()<.18*dt)ember(k.x+k.w/2,hitY,col,k.w)}
     c.globalAlpha=1;c.globalCompositeOperation='source-over';
@@ -2600,12 +2618,24 @@ function make3D(){
   // floor under the notes
   const floor=new T.Mesh(new T.PlaneGeometry(400,200),new T.MeshStandardMaterial({color:0x080a12,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.set(0,-.6,-60);scene.add(floor);
   const kb=new T.Group();scene.add(kb);
-  const MAT={white:new T.MeshStandardMaterial({color:0xf3f4f8,roughness:.35}),black:new T.MeshStandardMaterial({color:0x060607,roughness:.28,metalness:.05}),
+  // studio light for reflections: soft boxes overhead and at the sides, baked into an environment map
+  try{const es=new T.Scene();es.background=new T.Color(0x000000);const em=(c,i)=>new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide});
+    const pl=(w,h,mat,x,y,z,rx,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);es.add(m)};
+    pl(8,3,em(0xffffff,.9),0,6,0,Math.PI/2);pl(3,5,em(0xffe2c0,.45),-7,2,1,0,Math.PI/2);pl(3,5,em(0xc8d4ff,.35),7,2,-1,0,-Math.PI/2);pl(10,1.2,em(0xffffff,.3),0,1.5,8);
+    const pm=new T.PMREMGenerator(ren);const envT=pm.fromScene(es,.03).texture;window.__envT=envT;pm.dispose()}catch(e){}
+  function rbox(w,h,d,r){const sh=new T.Shape(),a=w/2-r,b=h/2-r;sh.moveTo(-a,-b);sh.lineTo(a,-b);sh.lineTo(a,b);sh.lineTo(-a,b);sh.lineTo(-a,-b);
+    const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.001,d-2*r),bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:3,curveSegments:4});g.translate(0,0,-(d-2*r)/2);g.computeVertexNormals();return g}
+  const noteGeo=(()=>{const sh=new T.Shape(),r=.3;sh.absarc(.5-r,.5-r,r,0,Math.PI/2);sh.absarc(-.5+r,.5-r,r,Math.PI/2,Math.PI);sh.absarc(-.5+r,-.5+r,r,Math.PI,1.5*Math.PI);sh.absarc(.5-r,-.5+r,r,1.5*Math.PI,2*Math.PI);
+    const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:6});g.translate(0,0,-.5);g.computeVertexNormals();return g})();
+  const WK=rbox(.94,.5,6,.05),BK=rbox(.56,.5,3.8,.06);
+  const PM=T.MeshPhysicalMaterial||T.MeshStandardMaterial;
+  const MAT={white:new PM({color:0xf6f3ec,roughness:.3,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:.8}),black:new PM({color:0x050506,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.2}),
     R:new T.MeshStandardMaterial({color:0xf27af6,roughness:.4,emissive:0x5a1060,emissiveIntensity:.6}),L:new T.MeshStandardMaterial({color:0x7ff5bd,roughness:.4,emissive:0x0c5a36,emissiveIntensity:.6}),
-    body:new T.MeshStandardMaterial({color:0x1b1520,roughness:.5}),felt:new T.MeshStandardMaterial({color:0x6b1c26,roughness:1})};
-  const NOTE={R:new T.MeshStandardMaterial({color:0xe64cf0,emissive:0x8a1c92,emissiveIntensity:.55,roughness:.35}),L:new T.MeshStandardMaterial({color:0x5fe6a4,emissive:0x16804e,emissiveIntensity:.55,roughness:.35})};
+    body:new PM({color:0x08080a,roughness:.15,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4}),felt:new T.MeshStandardMaterial({color:0x6b1c26,roughness:1})};
+  const NOTE={R:new PM({color:0xe64cf0,emissive:0x8a1c92,emissiveIntensity:.55,roughness:.22,clearcoat:1,clearcoatRoughness:.1,envMapIntensity:1}),L:new PM({color:0x5fe6a4,emissive:0x16804e,emissiveIntensity:.55,roughness:.22,clearcoat:1,clearcoatRoughness:.1,envMapIntensity:1})};
   function setColors(){const h=x=>new T.Color(x);for(const k of ['R','L']){MAT[k].color=h(COL[k].key);MAT[k].emissive=h(COL[k].fill).multiplyScalar(.35);NOTE[k].color=h(COL[k].fill);NOTE[k].emissive=h(COL[k].fill).multiplyScalar(.55)}}
   setColors();
+  if(window.__envT)for(const m of [MAT.white,MAT.black,MAT.body,NOTE.R,NOTE.L]){m.envMap=window.__envT;m.needsUpdate=true}
   const box=new T.BoxGeometry(1,1,1);
   let keys={},sig='',nW=0;
   function build(){
@@ -2615,8 +2645,8 @@ function make3D(){
     for(let m=K.lo;m<=K.hi;m++){
       const piv=new T.Group();piv.position.z=-3;kb.add(piv);
       let mesh,black=isBlack(m);
-      if(black){mesh=new T.Mesh(box,MAT.black);mesh.scale.set(.56,.5,3.8);mesh.position.set(0,.45,1.9);piv.position.x=wi-nW/2}
-      else{mesh=new T.Mesh(box,MAT.white);mesh.scale.set(.94,.5,6);mesh.position.set(0,0,3);piv.position.x=wi+.5-nW/2;wi++}
+      if(black){mesh=new T.Mesh(BK,MAT.black);mesh.position.set(0,.45,1.9);piv.position.x=wi-nW/2}
+      else{mesh=new T.Mesh(WK,MAT.white);mesh.position.set(0,0,3);piv.position.x=wi+.5-nW/2;wi++}
       piv.add(mesh);keys[m]={piv,mesh,black,x:piv.position.x,down:0};
     }
     const back=new T.Mesh(box,MAT.body);back.scale.set(nW+1.2,.7,1.2);back.position.set(0,0,-3.7);kb.add(back);
@@ -2634,7 +2664,7 @@ function make3D(){
   const hit=new T.Mesh(box,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));hit.position.set(0,.62,-3.15);scene.add(hit);
   // note pool
   const pool=[];let used=0;
-  function noteMesh(h){if(used>=pool.length){const m=new T.Mesh(box,NOTE.R);m.userData.cast=true;m.castShadow=!!ren.shadowMap.enabled;scene.add(m);pool.push(m)}const m=pool[used++];m.material=NOTE[h];m.visible=true;return m}
+  function noteMesh(h){if(used>=pool.length){const m=new T.Mesh(noteGeo,NOTE.R);m.userData.cast=true;m.castShadow=!!ren.shadowMap.enabled;scene.add(m);pool.push(m)}const m=pool[used++];m.material=NOTE[h];m.visible=true;return m}
   // ---- hands: rigged hand meshes (WebXR generic-hand, MIT) posed by bending each finger joint ----
   // one key unit = one white key (23.5 mm), so the model (metres) is scaled by 1/0.0235
   const skin=new T.MeshStandardMaterial({color:0xeac2a4,roughness:.58,skinning:true,emissive:0x2a160c,emissiveIntensity:.25});
@@ -2768,7 +2798,7 @@ function make3D(){
 S.gfx=(()=>{try{return localStorage.getItem('piano-gfx')}catch(e){return null}})()||'mid';$('gfx').value=S.gfx;
 setPalette((()=>{try{return localStorage.getItem('piano-hcol')}catch(e){return null}})()||'pg');$('hcol').onchange=e=>setPalette(e.target.value);
 const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},SSg=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-S.gfx3=LSg('piano-gfx3',S.gfx);S.dir3=LSg('piano-dir3','back');S.hand3=LSg('piano-hand3','1')==='1';S.foot3=LSg('piano-foot3','1')==='1';
+S.gfx3=LSg('piano-gfx3',S.gfx);S.dir3='back';S.hand3=LSg('piano-hand3','1')==='1';S.foot3=LSg('piano-foot3','1')==='1';
 $('gfx3').value=S.gfx3;$('dir3').value=S.dir3;$('hand3').value=S.hand3?'1':'0';$('foot3').value=S.foot3?'1':'0';
 $('gfx3').onchange=e=>{S.gfx3=e.target.value;SSg('piano-gfx3',S.gfx3)};$('dir3').onchange=e=>{S.dir3=e.target.value;SSg('piano-dir3',S.dir3)};
 $('hand3').onchange=e=>{S.hand3=e.target.value==='1';SSg('piano-hand3',e.target.value)};$('foot3').onchange=e=>{S.foot3=e.target.value==='1';SSg('piano-foot3',e.target.value)};
