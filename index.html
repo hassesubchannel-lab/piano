@@ -8,13 +8,13 @@
 <body>
 <title>おちるおんぷ ピアノ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Outfit:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: full-screen canvas (falling notes over a lit keyboard), thin control bar on top. Single dark stage look. */
 :root{
   --stage:#0b0c12; --panel:#151722; --line:#2a2d3d; --ink:#eef0f8; --mute:#8d92a8;
   --rh:#f04cf5; --lh:#6ff2b0; --ped:#c3c7d3; --hot:#fff6c9;
-  --f-ui:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;
+  --f-ui:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;--f-disp:"Outfit","Zen Kaku Gothic New",sans-serif;
   --f-num:"Space Grotesk",ui-monospace,monospace;
   color-scheme:dark;
 }
@@ -74,6 +74,23 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
 #codebox textarea{width:100%;box-sizing:border-box;height:120px;font:12px/1.4 var(--f-num);color:var(--ink);background:#0d0e15;border:1px solid var(--line);border-radius:8px;padding:8px}
 #codebox .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:640px){#title{display:none}#bar{font-size:12px}}
+#title{font-family:var(--f-disp);font-weight:700;letter-spacing:.01em}
+#time,#chordNow,#fpsBox{font-family:var(--f-disp)}
+.stabs{display:flex;gap:4px;margin:10px 0 4px;padding:4px;background:#0f111b;border:1px solid var(--line);border-radius:12px;position:sticky;top:-12px;z-index:2}
+.stab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-size:11.5px;font-weight:700}
+.stab.on{background:linear-gradient(180deg,#2b2f4d,#22253b);color:var(--ink);box-shadow:inset 0 0 0 1px #3a3f62}
+.spane{display:grid;gap:2px;padding-top:6px}
+details#more .menu .spane .row{padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05);align-items:center}
+details#more .menu .row span b{display:block;font-weight:700;font-size:14px;color:var(--ink)}
+details#more .menu .row span small{display:block;font-size:11px;color:var(--mute);font-weight:500;white-space:normal;max-width:15em;line-height:1.35;margin-top:2px}
+details#more .menu .row span{white-space:normal;flex:1 1 auto}
+.segc{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;background:#0f111b;border:1px solid var(--line);border-radius:10px;padding:3px;max-width:62%}
+.segc button{border:0;border-radius:7px;padding:5px 9px;background:transparent;color:var(--mute);font-size:12px;font-weight:700;white-space:nowrap}
+.segc button.on{background:#e9ecff;color:#141628}
+#fsTip{position:absolute;left:50%;bottom:calc(var(--kbh,110px) + 18px);transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px;background:rgba(18,20,34,.92);border:1px solid #3a3f62;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13.5px;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center}
+#fsTip button{border-radius:9px;padding:6px 12px;font-weight:700}#fsGo{background:#e9ecff;color:#141628;border:0}#fsTip .ghost{background:transparent}
+#fpsBox{position:absolute;right:10px;bottom:calc(var(--kbh,110px) + 8px);z-index:7;padding:3px 8px;border-radius:7px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;color:#9fe6b8;pointer-events:none;font-variant-numeric:tabular-nums}
+
 .hzbox{display:inline-flex;align-items:center;gap:4px}.hzbox input,.sm2{width:5em;font:inherit;color:var(--ink);background:#20233a;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .hzbox small{color:var(--mute,#9aa);min-width:5em}
 #tuneList{display:grid;gap:4px}#tuneList .tpt{display:flex;gap:5px;align-items:center;font-size:12px}#tuneList select{font:inherit;font-size:12px}
@@ -92,7 +109,7 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
   </div>
   <div class="grp">
     <button id="play">▶ 再生</button>
-    <button id="back" title="最初に戻る"><svg width="16" height="14" viewBox="0 0 16 14" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v10"/><path d="M13 2 6 7l7 5z" fill="currentColor"/></svg></button><button id="loopB" title="ループ再生"><svg width="16" height="14" viewBox="0 0 16 14" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V6a3 3 0 0 1 3-3h8"/><path d="m11 1 2 2-2 2"/><path d="M14 7v1a3 3 0 0 1-3 3H3"/><path d="m5 13-2-2 2-2"/></svg></button>
+    <button id="back" title="最初に戻る"><svg width="16" height="14" viewBox="0 0 16 14" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v10"/><path d="M13 2 6 7l7 5z" fill="currentColor"/></svg></button><button id="fsB" title="全画面で見る (F)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-2px"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button><button id="loopB" title="ループ再生"><svg width="16" height="14" viewBox="0 0 16 14" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V6a3 3 0 0 1 3-3h8"/><path d="m11 1 2 2-2 2"/><path d="M14 7v1a3 3 0 0 1-3 3H3"/><path d="m5 13-2-2 2-2"/></svg></button>
   </div>
   <div id="seekrow"><span id="seekwrap"><input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="再生位置"><span id="keydots"></span></span><span id="time">0:00 / 0:00</span></div>
   <div class="grp">
@@ -113,29 +130,42 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
     <summary>設定</summary>
     <div class="menu" id="sheet" aria-hidden="true">
       <div class="shead"><b>設定</b><button id="sheetX" aria-label="閉じる">×</button></div>
-      <div class="row"><span>音名</span><select id="names"><option value="en">C D E</option><option value="ja">ドレミ</option><option value="off">表示しない</option></select></div>
-      <div class="row"><span>小節の線の太さ</span><select id="barw"><option value="1">細い</option><option value="2" selected>ふつう</option><option value="3.5">太い</option><option value="6">とても太い</option></select></div>
-      <div class="row"><span>♯/♭</span><select id="acc"><option value="auto">曲に合わせる</option><option value="b">♭で表示</option><option value="#">♯で表示</option></select></div>
-      <div class="row"><span>右手・左手の分け方</span><select id="split"><option value="auto">自動（弾きやすさで判断）</option><option value="c4">C4(ド)で分ける</option><option value="staff">上の段＝右手・下の段＝左手</option></select></div>
-      <div class="row"><span>鍵盤の範囲</span><select id="range"><option value="fit">曲に合わせる</option><option value="88">88鍵ぜんぶ</option></select></div>
-      <div class="row"><span>落ちる速さ</span><input id="zoom" class="sm" type="range" min="80" max="500" value="220" aria-label="落ちる速さ"></div>
-      <div class="row"><span>調・転調</span><select id="keyshow"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
-      <div class="row"><span>小節の線</span><select id="bars"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
-      <div class="row"><span>2Dの画質</span><select id="gfx"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
-      <div class="row"><span>3Dの画質</span><select id="gfx3"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
-      <div class="row" hidden><span>3Dの向き</span><select id="dir3"><option value="back">奥から手前</option><option value="top">奥から（鍵盤が左・立体）</option><option value="side">右から左（鍵盤が左）</option></select></div>
-      <div class="row"><span>3Dの手</span><select id="hand3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
-      <div class="row"><span>3Dの足とペダル</span><select id="foot3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
-      <div class="row"><span>手の色</span><select id="hcol"><option value="pg">右：紫　左：緑</option><option value="ry">右：赤　左：黄</option><option value="rb">右：赤　左：青</option></select></div>
-      <div class="row"><span>音色</span><select id="tone"><option value="real">リアルなピアノ</option><option value="soft">やわらかいピアノ</option><option value="epiano">エレクトリックピアノ</option><option value="organ">オルガン</option><option value="harpsi">チェンバロ</option><option value="musicbox">オルゴール</option><option value="vibes">ビブラフォン</option><option value="strings">ストリングス</option><option value="synth">シンプルな電子音</option></select></div>
-      <div class="row"><span>基準の高さ A4</span><span class="hzbox"><button id="a4d" title="0.5Hz下げる">−</button><input id="a4" type="number" min="400" max="480" step="0.1" value="440" aria-label="A4のヘルツ">Hz<button id="a4u" title="0.5Hz上げる">＋</button><small id="a4c">0セント</small></span></div>
-      <div class="row"><span>途中で変える</span><button id="tuneAdd" title="今の再生位置から高さを変えます">今の位置に追加</button></div>
-      <div id="tuneList"></div>
-      <div class="row"><span>ペダルがない楽譜</span><select id="autoped"><option value="1">自動でつける</option><option value="0">つけない</option></select></div>
-      <div class="row"><span>踏みっぱなしのペダル</span><select id="pedsplit"><option value="0">楽譜どおり</option><option value="1">和音で踏み替えを足す</option></select></div>
-      <div class="row"><span>コード</span><select id="chordsel"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
-      <div class="row"><span>再生中はボタンを隠す</span><select id="autohide"><option value="1">隠す</option><option value="0">隠さない</option></select></div>
-      <div class="row"><span>音量</span><input id="vol" class="sm" type="range" min="0" max="100" value="70" aria-label="音量"></div>
+      <div class="stabs" role="tablist"><button class="stab on" data-tab="view" role="tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>表示</span></button><button class="stab" data-tab="perf" role="tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>画質と動き</span></button><button class="stab" data-tab="sound" role="tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>音</span></button><button class="stab" data-tab="ped" role="tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h12M9 20l2-9h2l2 9M11 11V5h2v6"/></svg><span>ペダル</span></button><button class="stab" data-tab="d3" role="tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>3D</span></button></div>
+      <section class="spane" data-pane="view">
+        <div class="row"><span><b>音名</b><small>鍵盤と音符に出す音の名前</small></span><select id="names"><option value="en">C D E</option><option value="ja">ドレミ</option><option value="off">表示しない</option></select></div>
+        <div class="row"><span><b>♯/♭</b><small>黒鍵の音をどちらで書くか</small></span><select id="acc"><option value="auto">曲に合わせる</option><option value="b">♭で表示</option><option value="#">♯で表示</option></select></div>
+        <div class="row"><span><b>コード</b><small>楽譜にコードがあるとき、上に大きく出します</small></span><select id="chordsel"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
+        <div class="row"><span><b>調・転調</b><small>左上の調の表示</small></span><select id="keyshow"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
+        <div class="row"><span><b>小節の線</b><small>小節の区切りの横線</small></span><select id="bars"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
+        <div class="row"><span><b>小節の線の太さ</b><small>小節の線の太さ（2D・3D）</small></span><select id="barw"><option value="1">細い</option><option value="2" selected>ふつう</option><option value="3.5">太い</option><option value="6">とても太い</option></select></div>
+        <div class="row"><span><b>落ちる速さ</b><small>右ほど音符が速く落ちます</small></span><input id="zoom" class="sm" type="range" min="80" max="500" value="220" aria-label="落ちる速さ"></div>
+        <div class="row"><span><b>鍵盤の範囲</b><small>画面に出す鍵盤の数</small></span><select id="range"><option value="fit">曲に合わせる</option><option value="88">88鍵ぜんぶ</option></select></div>
+        <div class="row"><span><b>手の色</b><small>右手と左手の色</small></span><select id="hcol"><option value="pg">右：紫　左：緑</option><option value="ry">右：赤　左：黄</option><option value="rb">右：赤　左：青</option></select></div>
+        <div class="row"><span><b>右手・左手の分け方</b><small>どちらの手で弾くかの決め方</small></span><select id="split"><option value="auto">自動（弾きやすさで判断）</option><option value="c4">C4(ド)で分ける</option><option value="staff">上の段＝右手・下の段＝左手</option></select></div>
+      </section>
+      <section class="spane" data-pane="perf" hidden>
+        <div class="row"><span><b>2Dの画質</b><small>2Dの見た目と重さ。カクつくときは「パフォーマンス」</small></span><select id="gfx"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="perf">パフォーマンス（なめらか優先）</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
+        <div class="row"><span><b>フレームの上限</b><small>1秒に描く回数の上限。下げると軽くなります</small></span><select id="fpscap"><option value="0">上限なし</option><option value="120">120</option><option value="60">60</option><option value="30">30</option></select></div>
+        <div class="row"><span><b>FPSを表示</b><small>右下に今の描画回数を出します</small></span><select id="fpsshow"><option value="0">表示しない</option><option value="1">表示する</option></select></div>
+        <div class="row"><span><b>再生中はボタンを隠す</b><small>再生中、操作しないとボタンとマウスを隠します</small></span><select id="autohide"><option value="1">隠す</option><option value="0">隠さない</option></select></div>
+      </section>
+      <section class="spane" data-pane="sound" hidden>
+        <div class="row"><span><b>音色</b><small>鳴らす楽器の音</small></span><select id="tone"><option value="real">リアルなピアノ</option><option value="soft">やわらかいピアノ</option><option value="epiano">エレクトリックピアノ</option><option value="organ">オルガン</option><option value="harpsi">チェンバロ</option><option value="musicbox">オルゴール</option><option value="vibes">ビブラフォン</option><option value="strings">ストリングス</option><option value="synth">シンプルな電子音</option></select></div>
+        <div class="row"><span><b>音量</b><small>全体の音の大きさ</small></span><input id="vol" class="sm" type="range" min="0" max="100" value="70" aria-label="音量"></div>
+        <div class="row"><span><b>基準の高さ A4</b><small>曲全体の高さ（ふつうは440Hz）</small></span><span class="hzbox"><button id="a4d" title="0.5Hz下げる">−</button><input id="a4" type="number" min="400" max="480" step="0.1" value="440" aria-label="A4のヘルツ">Hz<button id="a4u" title="0.5Hz上げる">＋</button><small id="a4c">0セント</small></span></div>
+        <div class="row"><span><b>途中で変える</b><small>今の再生位置から高さを変えます</small></span><button id="tuneAdd" title="今の再生位置から高さを変えます">今の位置に追加</button></div>
+        <div id="tuneList"></div>
+      </section>
+      <section class="spane" data-pane="ped" hidden>
+        <div class="row"><span><b>ペダルがない楽譜</b><small>ペダル記号のない楽譜に自動でつけます</small></span><select id="autoped"><option value="1">自動でつける</option><option value="0">つけない</option></select></div>
+        <div class="row"><span><b>踏みっぱなしのペダル</b><small>長く踏みっぱなしのところに踏み替えを足します</small></span><select id="pedsplit"><option value="0">楽譜どおり</option><option value="1">和音で踏み替えを足す</option></select></div>
+      </section>
+      <section class="spane" data-pane="d3" hidden>
+        <div class="row"><span><b>3Dの画質</b><small>3Dの見た目と重さ</small></span><select id="gfx3"><option value="ultra">最高（豪華）</option><option value="high">高（きれい）</option><option value="mid">中</option><option value="perf">パフォーマンス（なめらか優先）</option><option value="low">低（軽い）</option><option value="min">最低（とても軽い）</option></select></div>
+        <div class="row"><span><b>3Dの手</b><small>3Dで手を出すか</small></span><select id="hand3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
+        <div class="row"><span><b>3Dの足とペダル</b><small>右上の足とペダル</small></span><select id="foot3"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
+        <div class="row" hidden><span>3Dの向き</span><select id="dir3"><option value="back">奥から手前</option><option value="top">奥から（鍵盤が左・立体）</option><option value="side">右から左（鍵盤が左）</option></select></div>
+      </section>
       <button id="showhelp">使い方を見る</button>
       <div class="lab" style="font-size:11px;line-height:1.5">ピアノの音: Salamander Grand Piano（Alexander Holm, CC BY 3.0）／3Dの手: WebXR Input Profiles generic-hand（Amazon, MIT）</div>
     </div>
@@ -155,6 +185,8 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
   <div class="grp"><input id="etitle" type="text" placeholder="曲名" aria-label="曲名"><button id="eCode">保存コード</button><button id="eNew">新しく</button></div>
 </div>
 <div id="wrap">
+  <div id="fsTip" hidden><b>全画面にすると、音符がもっと大きく見えます</b><button id="fsGo">全画面にする</button><button id="fsNo" class="ghost">あとで</button></div>
+  <div id="fpsBox" hidden></div>
   <div id="chordNow" hidden><span id="chNow"></span><small id="chNext"></small></div>
   <div id="codebox" hidden>
     <b>保存コード</b>
@@ -1067,7 +1099,7 @@ function stalled(){// the page froze for a moment while playing: show the circle
   if(!S.playing)return;stallUntil=performance.now()+700;const b=$('busy');if(b.hidden){b.hidden=false;b.classList.add('mini');$('busyT').textContent='読み込み中';$('busyP').textContent=''}
   const t=songNow();S.playing=false;stopAudio();S.t=t;S.playing=true;ac0=AC.currentTime+.08;song0=S.t;resync()}
 function play(){
-  ensureAudio();if(!S.playing&&missingBufs().length){warmThen(play);return}
+  if(window.__fsPrompt&&!S.playing)__fsPrompt();ensureAudio();if(!S.playing&&missingBufs().length){warmThen(play);return}
   AC.resume();if(S.t>=S.dur)S.t=-1.5;
   ac0=AC.currentTime+.05;song0=S.t;S.playing=true;resync();updPlay();
 }
@@ -1104,11 +1136,32 @@ $('bars').onchange=e=>S.showBars=e.target.value==='on';
   $('chordsel').onchange=e=>{S.chordsOn=e.target.value==='on';try{localStorage.setItem('piano-chords',e.target.value)}catch(_){}};
   S.autoHide=(()=>{try{return localStorage.getItem('piano-autohide')!=='0'}catch(e){return true}})();$('autohide').value=S.autoHide?'1':'0';
   $('autohide').onchange=e=>{S.autoHide=e.target.value==='1';try{localStorage.setItem('piano-autohide',e.target.value)}catch(_){}};
-  let idleT=0;const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{idleT=0;if(S.autoHide&&S.playing)document.body.classList.add('idle')},2600)};
+  let idleT=0;const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{idleT=0;const open=document.querySelector('#sheet.show')||$('bar').matches(':hover')||(document.activeElement&&$('bar').contains(document.activeElement)&&document.activeElement.tagName==='SELECT');if(S.autoHide&&S.playing&&!open)document.body.classList.add('idle');else if(S.playing)wake()},2600)};
   addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEventListener('keydown',wake);setInterval(()=>{if(!S.playing)document.body.classList.remove('idle');else if(!idleT&&!document.body.classList.contains('idle'))wake()},800);
   let lastCh='';window.__chordTick=()=>{const el=$('chordNow');const C=S.chords;if(!S.chordsOn||!C||!C.length||S.mode==='edit'){if(!el.hidden)el.hidden=true;return}
     let i=-1;for(let k=0;k<C.length;k++){if(C[k].t<=S.t+.02)i=k;else break}const now=i>=0?C[i].name:'',nx=C[i+1]?C[i+1].name:'';const key=now+'|'+nx;
     if(key!==lastCh){lastCh=key;$('chNow').textContent=now||'－';$('chNext').textContent=nx?'次 '+nx:''}if(el.hidden)el.hidden=false}}
+{// settings: tabs, segmented buttons, fullscreen, FPS
+  document.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.stab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.spane').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);try{localStorage.setItem('piano-stab',b.dataset.tab)}catch(e){}});
+  try{const t=localStorage.getItem('piano-stab');const b=t&&document.querySelector('.stab[data-tab="'+t+'"]');if(b)b.click()}catch(e){}
+  const segs=[];document.querySelectorAll('#sheet select').forEach(sel=>{if(sel.options.length>4||[...sel.options].some(o=>o.text.length>9))return;
+    const box=document.createElement('div');box.className='segc';
+    [...sel.options].forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.text;b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('change'));sync()};box.append(b)});
+    const sync=()=>[...box.children].forEach((b,i)=>b.classList.toggle('on',sel.options[i].value===sel.value));
+    sel.hidden=true;sel.after(box);segs.push(sync);sync()});
+  window.__segSync=()=>segs.forEach(f=>f());$('more').addEventListener('toggle',()=>__segSync());document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('summary'))setTimeout(__segSync,30)});
+  const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const goFs=()=>{const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){toast('このブラウザでは全画面にできませんでした')}$('fsTip').hidden=true};
+  $('fsB').onclick=()=>{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFs()};
+  $('fsGo').onclick=goFs;$('fsNo').onclick=()=>{$('fsTip').hidden=true;try{sessionStorage.setItem('piano-fsno','1')}catch(e){}};
+  addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')){e.preventDefault();$('fsB').click()}});
+  window.__fsPrompt=()=>{let no=false;try{no=sessionStorage.getItem('piano-fsno')==='1'}catch(e){}if(!fsOn()&&!no&&innerWidth>500){$('fsTip').hidden=false;clearTimeout(window.__fsT);window.__fsT=setTimeout(()=>$('fsTip').hidden=true,9000)}};
+  document.addEventListener('fullscreenchange',()=>{if(fsOn())$('fsTip').hidden=true});
+  const lg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},sg=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  S.fpsCap=+(lg('piano-fpscap','0'));S.fpsShow=lg('piano-fpsshow','0')==='1';$('fpscap').value=String(S.fpsCap);$('fpsshow').value=S.fpsShow?'1':'0';
+  $('fpscap').onchange=e=>{S.fpsCap=+e.target.value;sg('piano-fpscap',e.target.value)};
+  $('fpsshow').onchange=e=>{S.fpsShow=e.target.value==='1';sg('piano-fpsshow',e.target.value);if(!S.fpsShow)$('fpsBox').hidden=true};
+  setTimeout(()=>__segSync(),0)}
 S.barW=(()=>{try{return +localStorage.getItem('piano-barw')||2}catch(e){return 2}})();$('barw').value=String(S.barW);$('barw').onchange=e=>{S.barW=+e.target.value;try{localStorage.setItem('piano-barw',S.barW)}catch(_){}};
 $('hx').onclick=()=>$('help').hidden=true;
 $('showhelp').onclick=()=>{$('help').hidden=false;$('sheetX').click()};
@@ -2276,7 +2329,7 @@ async function loadPdfJs(){
 /* ---------- keyboard layout ---------- */
 let K={lo:21,hi:108,ww:10,bw:6,x:{},kbH:100,hitY:0,W:0,H:0,dpr:1};
 function layout(){
-  const dpr=S.gfx==='min'?.75:S.gfx==='low'?1:Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();
+  const dpr=S.gfx==='min'?.75:S.gfx==='low'||S.gfx==='perf'?1:Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);K.dpr=dpr;K.W=r.width;K.H=r.height;
   let lo=21,hi=108;
   if(S.mode==='edit'){lo=E.lo;hi=Math.min(108,E.lo+12*edOct()-1)}
@@ -2611,20 +2664,23 @@ function drawPedal(c,on){
   // a foot's worth of downward motion is easier to read with a small arrow
 }
 let lastFrameTs=0,visT=0;document.addEventListener('visibilitychange',()=>visT=performance.now());
+let fpsN=0,fpsT0=0,fpsLast=0;
 function frame(ts){
   requestAnimationFrame(frame);
+  if(S.fpsCap>0&&fpsLast&&ts-fpsLast<1000/S.fpsCap-1.5){if(S.playing)schedule();return}fpsLast=ts;
+  fpsN++;if(ts-fpsT0>=500){if(S.fpsShow){const b=$('fpsBox');b.hidden=false;b.textContent=Math.round(fpsN*1000/(ts-fpsT0))+' FPS'}fpsN=0;fpsT0=ts}
   if(window.__chordTick)__chordTick();
   if(S.playing&&lastFrameTs&&ts-lastFrameTs>350&&!document.hidden&&performance.now()-visT>1500)stalled();lastFrameTs=ts;
   if(stallUntil&&performance.now()>stallUntil){stallUntil=0;const b=$('busy');if(b.classList.contains('mini')){b.classList.remove('mini');b.hidden=true}}
   if(S.playing){schedule();S.t=songNow();if(S.t>S.dur+1.5){S.playing=false;stopAudio();S.t=S.dur;updPlay();if(S.loop)setTimeout(()=>{S.t=-1.5;play()},50)}}
-  const UL=S.gfx==='ultra',MIN=S.gfx==='min',Q=UL?'high':MIN?'low':S.gfx;
+  const UL=S.gfx==='ultra',MIN=S.gfx==='min',PERF=S.gfx==='perf',Q=UL?'high':(MIN||PERF)?'low':S.gfx;
   if(S.view3d&&R3){// 3D draws the scene; the 2D canvas on top only carries the pedal
     if((S.gfx3==='low'||S.gfx3==='min')&&ts-lastDraw<(S.gfx3==='min'?48:31))return;lastDraw=ts;
     try{R3.render(S.t,ts)}catch(e){console.error(e)}
     const c=ctx2;c.setTransform(K.dpr,0,0,K.dpr,0,0);c.clearRect(0,0,K.W,K.H);// the pedal is shown by the foot camera in 3D
     if(ts-lastSeekUpd>120){lastSeekUpd=ts;if(!S.seekDrag)$('seek').value=Math.max(0,S.t);$('time').textContent=fmt(Math.min(S.t,S.dur))+' / '+fmt(S.dur)}
     return}
-  if(Q==='low'&&ts-lastDraw<(MIN?48:31))return;
+  if(Q==='low'&&!PERF&&ts-lastDraw<(MIN?48:31))return;
   if(S.view!=='piano'&&S.mode!=='edit'&&S.parts.some(p=>p.key===S.view)){lastDraw=ts;const c=ctx2;c.setTransform(K.dpr,0,0,K.dpr,0,0);drawPartView(c,S.t,K.W,K.H);
     if(ts-lastSeekUpd>120){lastSeekUpd=ts;if(!S.seekDrag)$('seek').value=Math.max(0,S.t);$('time').textContent=fmt(Math.min(S.t,S.dur))+' / '+fmt(S.dur)}return}
   const dt=Math.min(3,(ts-(lastTs||ts))/16.7)||1;lastTs=ts;lastDraw=ts;
@@ -2912,7 +2968,7 @@ function make3D(){
     const sc=sun.shadow.camera;sc.left=-30;sc.right=30;sc.top=12;sc.bottom=-12;sc.near=1;sc.far=60;sc.updateProjectionMatrix();if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
     scene.traverse(o=>{if(o.isMesh){o.castShadow=sh&&!!o.userData.cast;o.receiveShadow=sh&&!o.userData.cast;const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x&&(x.needsUpdate=true))}});
     stars.visible=g==='ultra';scene.background.set(g==='ultra'?'#05041a':'#07080e');scene.fog.color.set(g==='ultra'?'#05041a':'#07080e')}
-  function resize(){const r=cv.getBoundingClientRect();quality();ren.setPixelRatio(Math.min(devicePixelRatio||1,{ultra:2,high:1.5,mid:1.25,low:.85,min:.6}[S.gfx3]||1));ren.setSize(r.width,r.height,false);
+  function resize(){const r=cv.getBoundingClientRect();quality();ren.setPixelRatio(Math.min(devicePixelRatio||1,{ultra:2,high:1.5,mid:1.25,perf:.8,low:.85,min:.6}[S.gfx3]||1));ren.setSize(r.width,r.height,false);
     cam.aspect=r.width/Math.max(1,r.height);
     if(S.dir3!=='top')cam.fov=38;const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);curDir=S.dir3;
     if(S.dir3==='top'){// a tunnel: the keyboard stands up along the left edge, notes come out of the distance toward it
