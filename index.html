@@ -131,6 +131,8 @@ details#more .menu .row{display:flex;justify-content:space-between;align-items:c
       <div class="row"><span>基準の高さ A4</span><span class="hzbox"><button id="a4d" title="0.5Hz下げる">−</button><input id="a4" type="number" min="400" max="480" step="0.1" value="440" aria-label="A4のヘルツ">Hz<button id="a4u" title="0.5Hz上げる">＋</button><small id="a4c">0セント</small></span></div>
       <div class="row"><span>途中で変える</span><button id="tuneAdd" title="今の再生位置から高さを変えます">今の位置に追加</button></div>
       <div id="tuneList"></div>
+      <div class="row"><span>ペダルがない楽譜</span><select id="autoped"><option value="1">自動でつける</option><option value="0">つけない</option></select></div>
+      <div class="row"><span>踏みっぱなしのペダル</span><select id="pedsplit"><option value="0">楽譜どおり</option><option value="1">和音で踏み替えを足す</option></select></div>
       <div class="row"><span>コード</span><select id="chordsel"><option value="on">表示する</option><option value="off">表示しない</option></select></div>
       <div class="row"><span>再生中はボタンを隠す</span><select id="autohide"><option value="1">隠す</option><option value="0">隠さない</option></select></div>
       <div class="row"><span>音量</span><input id="vol" class="sm" type="range" min="0" max="100" value="70" aria-label="音量"></div>
@@ -784,7 +786,7 @@ async function openImages(files){
   }catch(e){toast('写真を読み取れませんでした',4000);console.error(e);return}finally{setTimeout(()=>$('busy').hidden=true,250)}
   if(!A.notes.length&&!A.parts.length){toast('五線が見つかりませんでした。楽譜を正面から、明るく撮ってください',5000);return}
   E.notes=A.notes;E.chords=null;E.title=files[0].name.replace(/\.[^.]+$/,'').slice(0,60);E.bpm=90;E.tempos=null;E.beats=A.beats;E.six=false;E.keyAcc=A.fifths>0?'#':'b';
-  E.dy=[];E.sl=[];E.ac=[];E.keys=A.fifths?[{b:0,f:A.fifths}]:null;E.parts=A.parts.length?A.parts:null;E.ped=[];E.ml=null;
+  E.dy=[];E.sl=[];E.ac=[];E.keys=A.fifths?[{b:0,f:A.fifths}]:null;E.parts=A.parts.length?A.parts:null;E.pedRaw=[];E.pedAuto=autoPedal(A.notes,A.measLens,null,A.beats);E.ped=pedalPick([],E.pedAuto,A.beats);E.ml=null;
   E.cur={R:0,L:0};E.last={R:0,L:0};for(const n of E.notes)E.cur[n.h]=Math.max(E.cur[n.h],n.b+n.l);E.loaded=true;
   if(S.mode!=='edit')setMode('edit');else{layout();edUI();edRebuild()}setMode('view');S.t=-1.5;$('help').hidden=true;
   toast(`写真${files.length}枚から ${A.measures}小節・${A.notes.length}音を読み取りました（試験版）。まちがいは「作る」で直してください`,6000)}
@@ -1096,6 +1098,8 @@ $('bars').onchange=e=>S.showBars=e.target.value==='on';
 {const setA=v=>{v=Math.max(400,Math.min(480,Math.round(v*10)/10));TU.a4=v;tuneSave()};
   $('a4').onchange=e=>setA(+e.target.value||440);$('a4d').onclick=()=>setA(TU.a4-.5);$('a4u').onclick=()=>setA(TU.a4+.5);
   $('tuneAdd').onclick=()=>{const t=Math.max(0,S.t);TU.pts=TU.pts.filter(p=>Math.abs(p.t-t)>.05);TU.pts.push({t,hz:hzAt(t),glide:false});tuneSave();toast(fmt(t)+' から高さを変えられます。下の欄でHzを入れてください')};
+  S.autoPed=(()=>{try{return localStorage.getItem('piano-autoped')!=='0'}catch(e){return true}})();$('autoped').value=S.autoPed?'1':'0';$('autoped').onchange=e=>{S.autoPed=e.target.value==='1';try{localStorage.setItem('piano-autoped',e.target.value)}catch(_){}pedalRefresh()};
+  S.pedSplit=(()=>{try{return localStorage.getItem('piano-pedsplit')==='1'}catch(e){return false}})();$('pedsplit').value=S.pedSplit?'1':'0';$('pedsplit').onchange=e=>{S.pedSplit=e.target.value==='1';try{localStorage.setItem('piano-pedsplit',e.target.value)}catch(_){}pedalRefresh()};
   S.chordsOn=(()=>{try{return localStorage.getItem('piano-chords')!=='off'}catch(e){return true}})();$('chordsel').value=S.chordsOn?'on':'off';
   $('chordsel').onchange=e=>{S.chordsOn=e.target.value==='on';try{localStorage.setItem('piano-chords',e.target.value)}catch(_){}};
   S.autoHide=(()=>{try{return localStorage.getItem('piano-autohide')!=='0'}catch(e){return true}})();$('autohide').value=S.autoHide?'1':'0';
@@ -2155,6 +2159,44 @@ function dedupTempos(t){t.sort((a,b)=>a.b-b.b);const o=[];for(const x of t){cons
 function mode(a){const c={};let b=a[0],bc=0;for(const v of a){c[v]=(c[v]||0)+1;if(c[v]>bc){bc=c[v];b=v}}return b}
 if(typeof module!=='undefined')module.exports={omrFromPages};
 
+// pedal helpers (beats): cut a pedal where the music stops, and add pedal to scores that have none
+function clipPedals(ped,notes){if(!ped||!ped.length)return ped;
+  const ends=notes.map(n=>[n.b,n.b+n.l]).sort((a,b)=>a[0]-b[0]);
+  // silent stretches: where no note sounds for at least half a beat
+  const gaps=[];let cov=-1e9;for(const [s,e] of ends){if(s>cov+0.5&&cov>-1e8)gaps.push([cov,s]);cov=Math.max(cov,e)}gaps.push([cov,1e9]);
+  return ped.map(p=>{const g=gaps.find(g=>g[0]>p.b+1e-6&&g[0]<p.e-1e-6);return g?{...p,e:g[0]}:p}).filter(p=>p.e-p.b>0.05)}
+function autoPedal(notes,measLens,chords,beats){
+  if(!notes.length)return [];const st=[];{let s=0;for(const l of measLens&&measLens.length?measLens:[beats||4]){st.push(s);s+=l}}
+  const end=Math.max(...notes.map(n=>n.b+n.l));while(st[st.length-1]+((measLens&&measLens[st.length-1])||beats||4)<end)st.push(st[st.length-1]+((measLens&&measLens[measLens.length-1])||beats||4));
+  let bnd=[];
+  if(chords&&chords.length>=4){bnd=chords.map(c=>c.b);for(const s of st)if(!bnd.some(b=>Math.abs(b-s)<1e-6)&&!chords.some(c=>c.b<s-1e-6)&&false)bnd.push(s)}
+  else{
+    for(let i=0;i<st.length;i++){const L=(measLens&&measLens[i])||beats||4;const half=L>=4&&L%2===0?L/2:L;
+      for(let b=st[i];b<st[i]+L-1e-6;b+=half){bnd.push(b)}}
+    // keep a split inside a measure only when the harmony changes
+    const pcs=(a,b)=>{const s=new Set();let low=null;for(const n of notes)if(n.b<b-1e-6&&n.b+n.l>a+1e-6){s.add(n.m%12);if(n.b>=a-1e-6&&(!low||n.m<low.m))low=n}return {s,bass:low?low.m%12:null}};
+    const keep=[];for(let i=0;i<bnd.length;i++){const a=bnd[i],b=bnd[i+1]||end;if(st.some(s=>Math.abs(s-a)<1e-6)){keep.push(a);continue}
+      const p=keep.length?pcs(keep[keep.length-1],a):null,q=pcs(a,b);if(!p){keep.push(a);continue}
+      let inter=0;for(const x of q.s)if(p.s.has(x))inter++;const uni=new Set([...p.s,...q.s]).size||1;
+      if(q.bass!==null&&q.bass!==p.bass||inter/uni<0.5)keep.push(a)}
+    bnd=keep}
+  bnd=[...new Set(bnd.map(b=>Math.round(b*48)/48))].sort((a,b)=>a-b);
+  const out=[];for(let i=0;i<bnd.length;i++){const b=bnd[i],e=bnd[i+1]!=null?bnd[i+1]:end;
+    // no pedal over a fast stepwise run in the bass (it would blur)
+    const low=notes.filter(n=>n.h==='L'&&n.b>=b-1e-6&&n.b<e-1e-6).sort((x,y)=>x.b-y.b);let steps=0;for(let k=1;k<low.length;k++){const d=Math.abs(low[k].m-low[k-1].m);if(d>0&&d<=2&&low[k].b-low[k-1].b<=0.5)steps++}
+    if(steps>=4)continue;
+    if(notes.some(n=>n.b>=b-1e-6&&n.b<e-1e-6))out.push({b,e})}
+  return clipPedals(out,notes)}
+
+// which pedal to use: the score's own (with extra changes inside long holds if asked), or the automatic one
+function pedalPick(raw,auto,beats){raw=raw||[];auto=auto||[];
+  if(!raw.length)return S.autoPed?auto.map(x=>({...x})):[];
+  if(!S.pedSplit)return raw.map(x=>({...x}));
+  const lim=Math.max(2,(beats||4))+0.01,out=[];
+  for(const p of raw){if(p.e-p.b<=lim){out.push({...p});continue}
+    const cuts=auto.map(a=>a.b).filter(b=>b>p.b+0.25&&b<p.e-0.25);let a=p.b;for(const c of cuts){out.push({b:a,e:c});a=c}out.push({b:a,e:p.e})}
+  return out}
+function pedalRefresh(){if(!E.loaded||!E.pedAuto||S.src!=='edit')return;E.ped=pedalPick(E.pedRaw,E.pedAuto,E.beats);edRebuild(true)}
 // play order from repeat signs: |: :| with 1st/2nd endings, D.C./D.S. (al Fine / al Coda)
 function unrollRepeats(r){
   const R=r.rep;if(!R||!R.M||!R.M.length)return null;
@@ -2207,7 +2249,7 @@ async function openPdf(buf,name){
   doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;
   const pages=[];for(let i=1;i<=doc.numPages;i++){busy(5+80*(i-1)/doc.numPages,`ページを読んでいます（${i}/${doc.numPages}）`);await paint();pages.push(await extractPage(await doc.getPage(i),lib.OPS))}
   busy(88,'音符を組み立てています');await paint();
-  r=omrFromPages(pages);r._unroll=unrollRepeats(r);busy(100,'できました');await paint();
+  r=omrFromPages(pages);r._unroll=unrollRepeats(r);r.pedRaw=r.pedal&&r.pedal.length?clipPedals(r.pedal,r.notes):[];r.pedAuto=autoPedal(r.notes,r.measLens,r.chords,r.beats);r.pedal=pedalPick(r.pedRaw,r.pedAuto,r.beats);r._autoPed=!r.pedRaw.length&&S.autoPed&&r.pedal.length>0;busy(100,'できました');await paint();
   }finally{setTimeout(()=>$('busy').hidden=true,250)}
   if(!r.notes.length)throw new Error('音符が見つかりませんでした。FlatのPDFか確かめてください。');
   let title='';try{const md=await doc.getMetadata();title=(md.info&&md.info.Title)||''}catch(e){}
@@ -2215,12 +2257,12 @@ async function openPdf(buf,name){
   E.notes=r.notes;E.chords=r.chords&&r.chords.length?r.chords:null;E.title=String(title||name).slice(0,60);E.bpm=Math.max(30,Math.min(240,r.tempo||90));E.tempos=r.tempos&&r.tempos.length>1?r.tempos:null;
   E.beats=r.beats||4;E.six=false;E.keyAcc=r.fifths>0?'#':'b';
   E.dy=(r.dyn||[]).map(x=>({...x}));E.sl=(r.sl||[]).map(x=>({...x}));E.ac=(r.acc||[]).map(x=>({...x}));E.keys=r.keys&&r.keys.length>1?r.keys.map(x=>({...x})):null;
-  E.parts=r.parts&&r.parts.length?r.parts:null;E.ped=(r.pedal||[]).map(x=>({...x}));E.ml=r.measLens&&r.measLens.some(v=>Math.abs(v-E.beats)>1e-6)?r.measLens.slice():null;
+  E.parts=r.parts&&r.parts.length?r.parts:null;E.ped=(r.pedal||[]).map(x=>({...x}));E.pedRaw=r.pedRaw;E.pedAuto=r.pedAuto;E.ml=r.measLens&&r.measLens.some(v=>Math.abs(v-E.beats)>1e-6)?r.measLens.slice():null;
   E.cur={R:0,L:0};E.last={R:0,L:0};for(const n of E.notes)E.cur[n.h]=Math.max(E.cur[n.h],n.b+n.l);
   E.loaded=true;
   if(S.mode!=='edit')setMode('edit');else{layout();edUI();edRebuild()}
   setMode('view');S.t=-1.5;
-  const nd=E.dy.filter(d=>!d.r).length,tc=(r._unroll?`、くり返しを展開（${r._unroll.from}→${r._unroll.to}小節）`:'')+(E.chords?`、コード${E.chords.length}個`:'')+(E.tempos?`、テンポ変更${E.tempos.length-1}か所`:'')+(E.ped.length?`、ペダル${E.ped.length}回`:'')+(nd?`、強弱${nd}か所`:'')+(E.sl.length?`、スラー${E.sl.length}`:'');toast(`${E.title}：${r.measures}小節・${r.notes.length}音${tc}を読み取りました`,5000);
+  const nd=E.dy.filter(d=>!d.r).length,tc=(r._autoPed?'、ペダル記号がないので自動でつけました':'')+(r._unroll?`、くり返しを展開（${r._unroll.from}→${r._unroll.to}小節）`:'')+(E.chords?`、コード${E.chords.length}個`:'')+(E.tempos?`、テンポ変更${E.tempos.length-1}か所`:'')+(E.ped.length?`、ペダル${E.ped.length}回`:'')+(nd?`、強弱${nd}か所`:'')+(E.sl.length?`、スラー${E.sl.length}`:'');toast(`${E.title}：${r.measures}小節・${r.notes.length}音${tc}を読み取りました`,5000);
 }
 
 /* ---------- pdf.js loader ---------- */
